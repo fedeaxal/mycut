@@ -906,14 +906,15 @@ pub fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
     if edit_cover {
         app.ui.export.parts.open = false;
-        // 这个视频出自哪个录制场景,封面编辑器就按哪个场景取自动标题的
-        // 名字、列哪个场景的图片对;认不出(手建的普通项目)就是 None。
-        let recording_scene = app
+        // 这个视频出自哪个录制目录(`<保存目录>/<场景名>`,Windows 上是
+        // 反斜杠),封面编辑器就按哪个目录取自动标题的场景名、列哪个目录
+        // emotions/ 下的图片对;认不出(手建的普通项目)就是 None。
+        let recording_dir = app
             .session
             .path
             .as_deref()
-            .and_then(crate::panels::export_mode::recording_scene);
-        app.cover_editor = Some(crate::panels::cover_editor::open(app, ctx, recording_scene));
+            .and_then(crate::panels::export_mode::recording_dir);
+        app.cover_editor = Some(crate::panels::cover_editor::open(app, ctx, recording_dir));
     }
     reg.flush(app);
     if !window_open || crate::widgets::escape_closes(ctx) {

@@ -206,14 +206,25 @@ fn scene_output_dir(path: &str, scene: &str) -> std::path::PathBuf {
 /// reaction app saves `<保存目录>/<场景名>/<场景名>-<yyyy-MM-dd-HH-mm-ss>.fcproj`
 /// (reaction `project_import::generate`),即场景目录名在文件 stem 里紧跟一个
 /// 合法时间戳重复出现。手存的普通项目不命中,拿不到 `_output` 默认。
-/// 分P弹窗的「编辑封面」也用它:封面自动标题按场景取名,图片对只列该
-/// 场景目录下的(opencut 的 sceneName/emotionsDir 同款)。
+/// 分P弹窗的「编辑封面」经由 [`recording_dir`] 用它:录制的目录地址(父
+/// 目录)给封面编辑器,封面自动标题按场景取名,图片对只列该场景目录下的
+/// (opencut 的 sceneName/emotionsDir 同款)。
 pub(crate) fn recording_scene(path: &str) -> Option<String> {
     let p = std::path::Path::new(path);
     let folder = p.parent()?.file_name()?.to_string_lossy().into_owned();
     let stem = p.file_stem()?.to_string_lossy().into_owned();
     let stamp = stem.strip_prefix(&format!("{folder}-"))?;
     recording_stamp(stamp).then_some(folder)
+}
+
+/// 封面编辑器认的录制目录:`<保存目录>/<场景名>`——录制项目文件所在的
+/// 目录([`recording_scene`] 认出场景时的父目录,平台原生分隔符,Windows
+/// 上是反斜杠)。表情抓拍、封面画布归属与文字记忆都认这个地址。手建的
+/// 普通项目不命中,拿不到。
+pub(crate) fn recording_dir(path: &str) -> Option<String> {
+    let p = std::path::Path::new(path);
+    recording_scene(path)?;
+    p.parent().map(|dir| dir.to_string_lossy().into_owned())
 }
 
 /// `yyyy-MM-dd-HH-mm-ss`(reaction 录制文件命名的同一套格式):6 段全数字、
@@ -373,5 +384,17 @@ mod output_dir_tests {
     #[test]
     fn without_a_path_nothing_is_recognized() {
         assert_eq!(recording_scene(""), None);
+    }
+
+    /// 封面编辑器认的录制目录 = 项目文件所在目录(`<保存目录>/<场景名>`,
+    /// 平台原生分隔符);普通项目与空路径不命中。
+    #[test]
+    fn recording_dir_is_the_project_parent_folder() {
+        assert_eq!(
+            recording_dir("/save/日常/日常-2026-11-04-12-00-00.fcproj").as_deref(),
+            Some("/save/日常"),
+        );
+        assert_eq!(recording_dir("/projects/show/edit.fcproj"), None);
+        assert_eq!(recording_dir(""), None);
     }
 }

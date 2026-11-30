@@ -35,10 +35,11 @@ pub struct CoverEditor {
 
 /// 打开封面编辑器(设置与目录的初始化和 Reaction 页一致)。
 ///
-/// `recording_scene` 是这份视频出自的录制场景(分P弹窗从项目路径认出;
-/// 不是录制项目就是 `None`)。编辑器按它取自动标题的名字、只列该场景
-/// 的图片对——文字与场景的对应同 opencut 的 sceneName/emotionsDir。
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, recording_scene: Option<String>) -> CoverEditor {
+/// `recording_dir` 是这份视频的录制目录 `<保存目录>/<场景名>`(分P弹窗
+/// 从项目路径认出;不是录制项目就是 `None`;Windows 上分隔符是反斜杠)。
+/// 编辑器按它取自动标题的场景名、只列该目录 emotions/ 下的图片对——
+/// 文字与目录的对应同 opencut 的 sceneName/emotionsDir。
+pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, recording_dir: Option<String>) -> CoverEditor {
     if app.reaction_logging.is_none() {
         // 与 Reaction 页同一条日志路径:全部记录都进宿主的日志文件。
         app.reaction_logging = Some(reaction::log::EmbeddedLogging::start());
@@ -66,7 +67,7 @@ pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, recording_scene: Option
             settings_store,
             settings,
             crate::panels::reaction::host_locale(app),
-            recording_scene,
+            recording_dir,
         ),
         opened_in: app.ui.mode,
         waiting_shot: None,
