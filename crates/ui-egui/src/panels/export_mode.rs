@@ -221,10 +221,34 @@ pub(crate) fn recording_scene(path: &str) -> Option<String> {
 /// 目录([`recording_scene`] 认出场景时的父目录,平台原生分隔符,Windows
 /// 上是反斜杠)。表情抓拍、封面画布归属与文字记忆都认这个地址。手建的
 /// 普通项目不命中,拿不到。
+///
+/// 这里不要求文件名前缀等于目录名:场景可以在录制后改名,目录名跟着
+/// 用户改而项目文件名保留录制时的名字(实测 `水浒传10/水浒传-<时间戳>
+/// .fcproj`)。文件名的录制时间戳尾巴才是判据。
 pub(crate) fn recording_dir(path: &str) -> Option<String> {
     let p = std::path::Path::new(path);
-    recording_scene(path)?;
-    p.parent().map(|dir| dir.to_string_lossy().into_owned())
+    let dir = p.parent()?;
+    if dir.file_name().is_none_or(|name| name.is_empty()) {
+        return None;
+    }
+    let stem = p.file_stem()?.to_string_lossy();
+    recording_stamp_suffix(&stem).then(|| dir.to_string_lossy().into_owned())
+}
+
+/// `stem` 是否以 `-yyyy-MM-dd-HH-mm-ss` 结尾(录制项目的命名尾巴)。前缀
+/// 是录制当时的场景名,至少一个字节;时间戳本身按 [`recording_stamp`]
+/// 校验字段范围。
+fn recording_stamp_suffix(stem: &str) -> bool {
+    /// `yyyy-MM-dd-HH-mm-ss` 的字节数(全是 ASCII)。
+    const STAMP_LEN: usize = 19;
+    let Some(at) = stem.len().checked_sub(STAMP_LEN) else {
+        return false;
+    };
+    // 至少一个前缀字节,再加分隔的 '-'。
+    if at < 2 || !stem.is_char_boundary(at) {
+        return false;
+    }
+    stem.as_bytes()[at - 1] == b'-' && recording_stamp(&stem[at..])
 }
 
 /// `yyyy-MM-dd-HH-mm-ss`(reaction 录制文件命名的同一套格式):6 段全数字、
@@ -396,5 +420,27 @@ mod output_dir_tests {
         );
         assert_eq!(recording_dir("/projects/show/edit.fcproj"), None);
         assert_eq!(recording_dir(""), None);
+    }
+
+    /// 场景录制后改名:目录名变了,项目文件名还是录制时的场景名——封面
+    /// 仍要认出这个录制目录(实测 `水浒传10/水浒传-<时间戳>.fcproj`)。
+    /// 判据是文件名的时间戳尾巴,不是前缀与目录名相等。
+    #[test]
+    fn recording_dir_follows_a_scene_renamed_after_recording() {
+        assert_eq!(
+            recording_dir("/save/水浒传10/水浒传-2026-12-01-17-02-55.fcproj").as_deref(),
+            Some("/save/水浒传10"),
+            "目录名与文件前缀不一致仍是录制目录"
+        );
+        assert_eq!(
+            recording_dir("/save/水浒传10/edit.fcproj"),
+            None,
+            "没有录制时间戳的普通项目不命中"
+        );
+        assert_eq!(
+            recording_dir("/save/水浒传10/水浒传-2026-13-01-17-02-55.fcproj"),
+            None,
+            "时间戳字段越界不命中"
+        );
     }
 }
