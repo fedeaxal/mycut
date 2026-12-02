@@ -100,12 +100,6 @@ impl ReactionAiState {
     fn config(&self) -> Result<filmcraft_engine::settings::ReactionAiPrefs, String> {
         let base_url = normalized_base_url(&self.base_url);
         let model = self.model.trim().to_string();
-        if base_url.is_empty() {
-            return Err(tl!("Please fill in the Base URL").to_string());
-        }
-        if model.is_empty() {
-            return Err(tl!("Please fill in the model").to_string());
-        }
         Ok(filmcraft_engine::settings::ReactionAiPrefs {
             base_url,
             model,
@@ -618,5 +612,3 @@ impl ReactionAiState {
         keep
     }
 }
-
-
